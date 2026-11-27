@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "Lab 15 - JWT Django",
+    "description": "Pruebas del Laboratorio 15. Ejecutar en orden: 1, 2, 3 y 4. La peticion 3 guarda el token automaticamente en la variable {{access}} y la 4 lo usa como Bearer Token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "TU_CLAVE" },
+    { "key": "access", "value": "" },
+    { "key": "refresh", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. GET publico (sin token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Mensaje acceso publico', function () { pm.expect(pm.response.json().mensaje).to.eql('acceso publico'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": { "type": "noauth" },
+        "url": {
+          "raw": "{{base_url}}/api/publico",
+          "host": ["{{base_url}}"],
+          "path": ["api", "publico"]
+        }
+      }
+    },
+    {
+      "name": "2. GET privado (sin token) -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": { "type": "noauth" },
+        "url": {
+          "raw": "{{base_url}}/api/privado",
+          "host": ["{{base_url}}"],
+          "path": ["api", "privado"]
+        }
+      }
+    },
+    {
+      "name": "3. POST token (login) -> access y refresh",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "var data = pm.response.json();",
+              "pm.test('Devuelve access y refresh', function () {",
+              "  pm.expect(data).to.have.property('access');",
+              "  pm.expect(data).to.have.property('refresh');",
+              "});",
+              "if (data.access) {",
+              "  pm.collectionVariables.set('access', data.access);",
+              "  pm.collectionVariables.set('refresh', data.refresh);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "auth": { "type": "noauth" },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/token/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "token", ""]
+        }
+      }
+    },
+    {
+      "name": "4. GET privado (con Bearer Token) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Mensaje acceso privado', function () { pm.expect(pm.response.json().mensaje).to.eql('acceso privado'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            { "key": "token", "value": "{{access}}", "type": "string" }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/api/privado",
+          "host": ["{{base_url}}"],
+          "path": ["api", "privado"]
+        }
+      }
+    }
+  ]
+}
